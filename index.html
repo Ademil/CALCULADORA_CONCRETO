@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" href="logo.png" type="image/x-icon">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APavan_NBR 6118 – Calculadora de Concreto Armado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:      #0d1117;
+    --surface: #161b22;
+    --card:    #1c2128;
+    --border:  #21262d;
+    --accent:  #f0a500;
+    --accent-dim: #f0a50033;
+    --text:    #e6edf3;
+    --muted:   #8b949e;
+    --success: #3fb950;
+    --danger:  #f85149;
+    --info:    #58a6ff;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Layout ── */
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100; padding: 0 32px;
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto; height: 60px;
+    display: flex; align-items: center; gap: 24px;
+  }
+  .logo-title { font-size: 16px; font-weight: 800; color: var(--accent); letter-spacing: .06em; line-height: 1.1; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .spacer { flex: 1; }
+  .tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
+    padding: 7px 16px; font-family: var(--sans); font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px;
+    transition: all .2s;
+  }
+  .tab-btn.active { background: var(--accent-dim); color: var(--accent); border-color: #f0a50044; font-weight: 700; }
+  .tab-btn:hover:not(.active) { color: var(--text); background: #ffffff08; }
+  .body-wrap { max-width: 1100px; margin: 0 auto; padding: 28px 32px 60px; }
+  .tab-panel { display: none; flex-direction: column; gap: 20px; }
+  .tab-panel.active { display: flex; }
+  .footer {
+    border-top: 1px solid var(--border); padding: 14px 32px;
+    background: var(--surface); text-align: center;
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .card-head {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: var(--surface); display: flex; align-items: center; gap: 10px;
+  }
+  .card-head h3 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .card-body { padding: 20px; }
+
+  /* ── Badge ── */
+  .badge {
+    background: #f0a50022; color: var(--accent); border: 1px solid #f0a50044;
+    border-radius: 4px; padding: 2px 8px; font-size: 11px; font-family: var(--mono); font-weight: 600;
+  }
+  .badge.info { background: #58a6ff22; color: var(--info); border-color: #58a6ff44; }
+  .badge.success { background: #3fb95022; color: var(--success); border-color: #3fb95044; }
+  .badge.danger { background: #f8514922; color: var(--danger); border-color: #f8514944; }
+
+  /* ── Grid helpers ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(6,1fr); gap: 8px; }
+  @media(max-width:780px) {
+    .grid-3, .grid-4, .grid-6 { grid-template-columns: 1fr 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .header-inner { flex-wrap: wrap; height: auto; padding: 10px 0; }
+    .tabs { flex-wrap: wrap; }
+    .body-wrap { padding: 16px; }
+  }
+
+  /* ── Form controls ── */
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .05em; }
+  .field label .unit { color: var(--accent); font-family: var(--mono); }
+  .field input, .field select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 6px; font-family: var(--mono); font-size: 13px;
+    width: 100%; outline: none; transition: border .2s; appearance: none; -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b949e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+  .field .hint { font-size: 11px; color: var(--muted); }
+
+  /* ── Button ── */
+  .btn-calc {
+    background: var(--accent); color: #000; border: none; border-radius: 8px;
+    padding: 12px 28px; font-family: var(--sans); font-size: 14px; font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: all .2s; margin-top: 4px;
+  }
+  .btn-calc:hover { background: #f7c04a; transform: translateY(-1px); }
+  .btn-calc:active { transform: translateY(0); }
+
+  /* ── Result rows ── */
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-radius: 6px; border-left: 3px solid transparent;
+  }
+  .result-row.hl { background: var(--accent-dim); border-left-color: var(--accent); }
+  .result-row.warn { border-left-color: var(--danger); }
+  .result-row .r-label { font-size: 13px; color: var(--muted); }
+  .result-row.warn .r-label { color: var(--danger); }
+  .result-row .r-val {
+    font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text);
+  }
+  .result-row.hl .r-val { color: var(--accent); }
+  .result-row.warn .r-val { color: var(--danger); }
+  .r-unit { font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+  /* ── Alerts ── */
+  .alert { border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-top: 8px; }
+  .alert.danger { background: #f8514922; border: 1px solid #f8514944; color: var(--danger); }
+  .alert.warn { background: #f0a50022; border: 1px solid #f0a50044; color: var(--accent); }
+
+  /* ── Tables ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+  .data-table th { padding: 10px 12px; color: var(--accent); text-align: left; font-weight: 700; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .data-table td { padding: 8px 12px; border-bottom: 1px solid #21262d22; }
+  .data-table tr:nth-child(even) td { background: #1c212844; }
+  .overflow-x { overflow-x: auto; }
+
+  /* ── Mini info cards ── */
+  .info-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .info-card .ic-sub { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .info-card .ic-key { font-family: var(--mono); font-size: 12px; color: var(--info); font-weight: 700; }
+  .info-card .ic-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+  /* ── CAA selector ── */
+  .caa-card {
+    background: var(--bg); border: 2px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; cursor: pointer; transition: all .2s;
+  }
+  .caa-card.active { background: var(--accent-dim); border-color: var(--accent); }
+  .caa-card .caa-id { font-family: var(--mono); font-weight: 800; color: var(--muted); margin-bottom: 4px; font-size: 13px; }
+  .caa-card.active .caa-id { color: var(--accent); }
+  .caa-card .caa-desc { font-size: 11px; color: var(--text); margin-bottom: 4px; }
+  .caa-card .caa-risk { font-size: 10px; color: var(--muted); }
+
+  /* ── Big value display ── */
+  .big-val-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180px; gap: 6px; }
+  .big-val { font-family: var(--mono); font-size: 52px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .big-val-unit { font-family: var(--mono); font-size: 16px; color: var(--muted); }
+  .big-val-label { font-size: 13px; color: var(--muted); }
+
+  /* ── Bitola suggestion chips ── */
+  .bitola-chip { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .bitola-chip.ok { background: #3fb95018; border-color: #3fb95044; }
+  .bitola-chip .bc-phi { font-family: var(--mono); font-weight: 700; color: var(--muted); margin-bottom: 4px; font-size: 12px; }
+  .bitola-chip.ok .bc-phi { color: var(--success); }
+  .bitola-chip .bc-n { color: var(--text); font-weight: 700; font-size: 13px; }
+  .bitola-chip .bc-area { color: var(--muted); font-size: 12px; margin-top: 2px; font-family: var(--mono); }
+
+  /* ── Domínio badge big ── */
+  .dominio-box { background: var(--bg); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  .dominio-box .d-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .dominio-box .d-val { font-family: var(--mono); font-size: 22px; font-weight: 800; }
+
+  /* ── Animations ── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .fade-in { animation: fadeIn .3s ease forwards; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="header">
+  <div class="header-inner">
+    <div>
+      <div class="logo-title">APavan_NBR 6118</div>
+      <div class="logo-sub">Concreto Armado · Calculadora</div>
+      
+    </div>
+    <div class="spacer"></div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="materiais">⬡ Materiais</button>
+      <button class="tab-btn" data-tab="flexao">⌒ Flexão Simples</button>
+      <button class="tab-btn" data-tab="cisalhamento">⟋ Cisalhamento</button>
+      <button class="tab-btn" data-tab="cobrimento">◫ Cobrimento</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ═══ BODY ═══ -->
+<div class="body-wrap">
+
+  <!-- ──────────────────────────────────────────────
+       TAB: MATERIAIS
+  ────────────────────────────────────────────── -->
+  <section class="tab-panel active" id="tab-materiais">
+
+    <!-- Inputs -->
+    <div class="card">
+      <div class="card-head"><h3>Parâmetros do Concreto</h3><span class="badge">NBR 6118 §1.2</span></div>
+      <div class="card-body">
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="field">
+            <label>fck – Resistência Característica <span class="unit">[MPa]</span></label>
+            <input type="number" id="mat-fck" value="25" min="20" max="90" step="1">
+            <span class="hint">20 ≤ fck ≤ 90 MPa</span>
+          </div>
+          <div class="field">
+            <label>α<sub>E</sub> – Agregado Graúdo</label>
+            <select id="mat-alphaE">
+              <option value="1.2">1,2 – Basalto e Diabásio</option>
+              <option value="1.0" selected>1,0 – Granito e Gnaisse</option>
+              <option value="0.9">0,9 – Calcário</option>
+              <option value="0.7">0,7 – Arenito</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-calc" onclick="calcMateriais()">Calcular</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="grid-2 hidden fade-in" id="mat-results">
+      <div class="card">
+        <div class="card-head"><h3>Módulos de Elasticidade</h3></div>
+        <div class="card-body">
+          <div class="result-row hl"><span class="r-label">Eci – Módulo Tangente Inicial</span><span class="r-val"><span id="r-Eci">–</span><span class="r-unit">GPa</span></span></div>
+          <div class="result-row"><span class="r-label">αᵢ – Coeficiente</span><span class="r-val"><span id="r-ai">–</span></span></div>
+          <div class="result-row hl"><span class="r-label">Ecs – Módulo Secante</span><span class="r-val"><span id="r-Ecs">–</span><span class="r-unit">GPa</span></span></div>
+          <div class="result-row"><span class="r-label">ν – Poisson</span><span class="r-val">0,20</span></div>
+          <div class="result-row"><span class="r-label">Gc = 0,4·Ecs</span><span class="r-val"><span id="r-Gc">–</span><span class="r-unit">GPa</span></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Resistência e Deformações</h3></div>
+        <div class="card-body">
+          <div class="result-row hl"><span class="r-label">fctm – Tração Média</span><span class="r-val"><span id="r-fctm">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">fctk,inf = 0,7·fctm</span><span class="r-val"><span id="r-fctkinf">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">fctk,sup = 1,3·fctm</span><span class="r-val"><span id="r-fctksup">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">n – Expoente diagrama</span><span class="r-val"><span id="r-n">–</span></span></div>
+          <div class="result-row hl"><span class="r-label">εc2 – Deformação patamar</span><span class="r-val"><span id="r-ec2">–</span><span class="r-unit">‰</span></span></div>
+          <div class="result-row hl"><span class="r-label">εcu – Deformação ruptura</span><span class="r-val"><span id="r-ecu">–</span><span class="r-unit">‰</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aço -->
+    <div class="card">
+      <div class="card-head"><h3>Propriedades do Aço</h3><span class="badge info">NBR 6118 §1.3</span></div>
+      <div class="card-body">
+        <div class="grid-3" style="grid-template-columns:repeat(3,1fr)">
+          <div class="info-card"><div class="ic-sub">Massa específica</div><div class="ic-key">ρs</div><div class="ic-val">7.850 kg/m³</div></div>
+          <div class="info-card"><div class="ic-sub">Módulo de elasticidade</div><div class="ic-key">Es</div><div class="ic-val">210.000 MPa</div></div>
+          <div class="info-card"><div class="ic-sub">Poisson</div><div class="ic-key">ν</div><div class="ic-val">0,30</div></div>
+          <div class="info-card"><div class="ic-sub">Dil. térmica</div><div class="ic-key">αTs</div><div class="ic-val">10⁻⁵ /°C</div></div>
+          <div class="info-card"><div class="ic-sub">Escoamento CA-50</div><div class="ic-key">fyk</div><div class="ic-val">500 MPa</div></div>
+          <div class="info-card"><div class="ic-sub">Escoamento CA-60</div><div class="ic-key">fyk</div><div class="ic-val">600 MPa</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bitolas -->
+    <div class="card">
+      <div class="card-head"><h3>Tabela de Bitolas Comerciais</h3><span class="badge success">NBR 6118 Tabela 1-2</span></div>
+      <div class="card-body overflow-x">
+        <table class="data-table">
+          <thead><tr><th>Barras (mm)</th><th>Área (cm²)</th><th>Massa (kg/m)</th><th>Perímetro (cm)</th></tr></thead>
+          <tbody>
+            <tr><td>Ø 5,0</td><td>0,200</td><td>0,160</td><td>1,60</td></tr>
+            <tr><td>Ø 6,3</td><td>0,315</td><td>0,250</td><td>2,00</td></tr>
+            <tr><td>Ø 8,0</td><td>0,500</td><td>0,400</td><td>2,50</td></tr>
+            <tr><td>Ø 10,0</td><td>0,800</td><td>0,630</td><td>3,15</td></tr>
+            <tr><td>Ø 12,5</td><td>1,250</td><td>1,000</td><td>4,00</td></tr>
+            <tr><td>Ø 16,0</td><td>2,000</td><td>1,600</td><td>5,00</td></tr>
+            <tr><td>Ø 20,0</td><td>3,150</td><td>2,500</td><td>6,30</td></tr>
+            <tr><td>Ø 25,0</td><td>5,000</td><td>4,000</td><td>8,00</td></tr>
+            <tr><td>Ø 32,0</td><td>8,000</td><td>6,300</td><td>10,00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────
+       TAB: FLEXÃO SIMPLES
+  ────────────────────────────────────────────── -->
+  <section class="tab-panel" id="tab-flexao">
+
+    <div class="card">
+      <div class="card-head"><h3>Dados da Seção – Flexão Simples</h3><span class="badge">NBR 6118 §17.3</span></div>
+      <div class="card-body">
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="field"><label>b – Largura da seção <span class="unit">[mm]</span></label><input type="number" id="fl-b" value="200" min="100"></div>
+          <div class="field"><label>d – Altura útil <span class="unit">[mm]</span></label><input type="number" id="fl-d" value="450" min="50"></div>
+          <div class="field"><label>Md – Momento de cálculo <span class="unit">[kN·m]</span></label><input type="number" id="fl-Md" value="80" min="0"></div>
+          <div class="field"><label>fck <span class="unit">[MPa]</span></label><input type="number" id="fl-fck" value="25" min="20" max="90"></div>
+          <div class="field"><label>fyk <span class="unit">[MPa]</span></label><input type="number" id="fl-fyk" value="500" min="250" max="600"></div>
+          <div class="field"><label>γc</label><input type="number" id="fl-gamac" value="1.4" step="0.05" min="1"></div>
+        </div>
+        <button class="btn-calc" onclick="calcFlexao()">Calcular Armadura</button>
+      </div>
+    </div>
+
+    <div id="fl-error" class="alert danger hidden"></div>
+
+    <div class="grid-2 hidden fade-in" id="fl-results">
+      <div class="card">
+        <div class="card-head"><h3>Verificações</h3></div>
+        <div class="card-body">
+          <div class="result-row"><span class="r-label">fcd = fck / γc</span><span class="r-val"><span id="r-fcd">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">fyd = fyk / γs</span><span class="r-val"><span id="r-fyd">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">λ – Fator bloco retangular</span><span class="r-val"><span id="r-lambda">–</span></span></div>
+          <div class="result-row hl"><span class="r-label">kMd = Md / (b·d²·fcd)</span><span class="r-val"><span id="r-kMd">–</span></span></div>
+          <div class="result-row hl"><span class="r-label">ξ = x / d</span><span class="r-val"><span id="r-xi">–</span></span></div>
+          <div class="result-row hl"><span class="r-label">x – Linha neutra</span><span class="r-val"><span id="r-x">–</span><span class="r-unit">mm</span></span></div>
+          <div class="result-row"><span class="r-label">x,lim (dom. 3)</span><span class="r-val"><span id="r-xlim">–</span><span class="r-unit">mm</span></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Resultados</h3><span class="badge" id="r-dom-badge">–</span></div>
+        <div class="card-body">
+          <div class="dominio-box" id="r-dom-box">
+            <div class="d-label">Domínio de deformação</div>
+            <div class="d-val" id="r-dom-txt">–</div>
+            <div id="r-dom-warn" class="hidden" style="font-size:12px;color:var(--danger);margin-top:6px">⚠ Seção superarmada – aumentar dimensões!</div>
+          </div>
+          <div class="result-row"><span class="r-label">Fc – Força de compressão</span><span class="r-val"><span id="r-Fc">–</span><span class="r-unit">kN</span></span></div>
+          <div class="result-row hl"><span class="r-label">As – Área de armadura</span><span class="r-val"><span id="r-As-mm">–</span><span class="r-unit">mm²</span></span></div>
+          <div class="result-row hl"><span class="r-label">As</span><span class="r-val"><span id="r-As-cm">–</span><span class="r-unit">cm²</span></span></div>
+          <div class="result-row"><span class="r-label">ρ = As / (b·d)</span><span class="r-val"><span id="r-rho">–</span><span class="r-unit">%</span></span></div>
+          <div class="result-row" id="r-rho-min-row"><span class="r-label">ρ,mín (CA-50, fck≤50)</span><span class="r-val">0,150<span class="r-unit">%</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bitolas sugeridas -->
+    <div class="card">
+      <div class="card-head"><h3>Sugestão de Bitolas</h3><span class="badge info">Tabela 1-2</span></div>
+      <div class="card-body">
+        <div id="fl-bitolas-hint" style="color:var(--muted);font-size:13px">Calcule a seção para ver sugestões de bitolas.</div>
+        <div id="fl-bitolas-content" class="hidden">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
+            As necessária: <strong style="color:var(--accent)" id="fl-As-needed">–</strong>
+          </div>
+          <div class="grid-6" id="fl-bitolas-grid"></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────
+       TAB: CISALHAMENTO
+  ────────────────────────────────────────────── -->
+  <section class="tab-panel" id="tab-cisalhamento">
+
+    <div class="card">
+      <div class="card-head"><h3>Verificação ao Cisalhamento</h3><span class="badge">NBR 6118 §17.4</span></div>
+      <div class="card-body">
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="field"><label>bw – Largura da alma <span class="unit">[mm]</span></label><input type="number" id="ci-bw" value="200" min="100"></div>
+          <div class="field"><label>d – Altura útil <span class="unit">[mm]</span></label><input type="number" id="ci-d" value="450" min="50"></div>
+          <div class="field"><label>Vsd – Cortante de cálculo <span class="unit">[kN]</span></label><input type="number" id="ci-Vsd" value="60" min="0"></div>
+          <div class="field"><label>fck <span class="unit">[MPa]</span></label><input type="number" id="ci-fck" value="25" min="20" max="90"></div>
+          <div class="field"><label>fywk – Estribos <span class="unit">[MPa]</span></label><input type="number" id="ci-fyk" value="500" min="250" max="600"></div>
+          <div class="field"><label>θ – Ângulo bielas <span class="unit">[°]</span></label><input type="number" id="ci-theta" value="45" min="30" max="68"><span class="hint">45° a 68,2°</span></div>
+        </div>
+        <button class="btn-calc" onclick="calcCisalhamento()">Verificar Cisalhamento</button>
+      </div>
+    </div>
+
+    <div class="grid-2 hidden fade-in" id="ci-results">
+      <div class="card">
+        <div class="card-head"><h3>Resistências</h3></div>
+        <div class="card-body">
+          <div class="result-row"><span class="r-label">fcd</span><span class="r-val"><span id="r-ci-fcd">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">fctm</span><span class="r-val"><span id="r-ci-fctm">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row"><span class="r-label">fctd = fctm / γc</span><span class="r-val"><span id="r-ci-fctd">–</span><span class="r-unit">MPa</span></span></div>
+          <div class="result-row hl" id="r-ci-Vrd2-row"><span class="r-label">Vrd2 – Resistência das bielas</span><span class="r-val"><span id="r-ci-Vrd2">–</span><span class="r-unit">kN</span></span></div>
+          <div id="ci-bielas-warn" class="alert danger hidden">⚠ Vsd &gt; Vrd2 – Seção insuficiente! Aumentar dimensões.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Armadura Transversal</h3></div>
+        <div class="card-body">
+          <div class="result-row"><span class="r-label">Vc – Parcela de concreto</span><span class="r-val"><span id="r-ci-Vc">–</span><span class="r-unit">kN</span></span></div>
+          <div class="result-row" id="r-ci-need-row"><span class="r-label">Necessita armadura transv.</span><span class="r-val" id="r-ci-need">–</span></div>
+          <div id="ci-asw-group" class="hidden">
+            <div class="result-row hl"><span class="r-label">Asw/s</span><span class="r-val"><span id="r-ci-Asw">–</span><span class="r-unit">cm²/m</span></span></div>
+            <div class="result-row"><span class="r-label">Espaçamento máx.</span><span class="r-val"><span id="r-ci-smax">–</span><span class="r-unit">mm</span></span></div>
+            <div style="margin:8px 12px 0;font-size:12px;color:var(--muted)">
+              Sugestão Ø8mm (2 ramos → 1,0 cm²):
+              <span style="color:var(--accent);font-family:var(--mono);margin-left:6px" id="r-ci-sug">–</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────
+       TAB: COBRIMENTO
+  ────────────────────────────────────────────── -->
+  <section class="tab-panel" id="tab-cobrimento">
+
+    <div class="card">
+      <div class="card-head"><h3>Classe de Agressividade Ambiental</h3><span class="badge">NBR 6118 §6.4</span></div>
+      <div class="card-body">
+        <!-- CAA Selector -->
+        <div class="grid-4" style="margin-bottom:20px" id="caa-selector">
+          <div class="caa-card" data-caa="I"><div class="caa-id">CAA-I</div><div class="caa-desc">Fraca – Rural / Submersa</div><div class="caa-risk">Risco: Insignificante</div></div>
+          <div class="caa-card active" data-caa="II"><div class="caa-id">CAA-II</div><div class="caa-desc">Moderada – Urbana</div><div class="caa-risk">Risco: Pequeno</div></div>
+          <div class="caa-card" data-caa="III"><div class="caa-id">CAA-III</div><div class="caa-desc">Forte – Marinha / Industrial</div><div class="caa-risk">Risco: Grande</div></div>
+          <div class="caa-card" data-caa="IV"><div class="caa-id">CAA-IV</div><div class="caa-desc">Muito forte – Resp. maré</div><div class="caa-risk">Risco: Elevado</div></div>
+        </div>
+        <div class="grid-4">
+          <div class="field">
+            <label>Tipo de estrutura</label>
+            <select id="cob-tipo" onchange="updateElementoOptions()">
+              <option value="CA">Concreto Armado</option>
+              <option value="CP">Concreto Protendido</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Elemento</label>
+            <select id="cob-elem">
+              <option value="laje">Laje</option>
+              <option value="viga" selected>Viga / Pilar</option>
+              <option value="solo">Em contato com solo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Δc – Tolerância de execução <span class="unit">[mm]</span></label>
+            <input type="number" id="cob-deltaC" value="10" min="5" max="20">
+            <span class="hint">Corrente: 10 mm · Rigoroso: 5 mm</span>
+          </div>
+          <div class="field">
+            <label>φ – Diâm. maior barra <span class="unit">[mm]</span></label>
+            <input type="number" id="cob-phi" value="12.5" min="5" max="40" step="0.5">
+          </div>
+        </div>
+        <button class="btn-calc" style="margin-top:16px" onclick="calcCobrimento()">Calcular Cobrimento</button>
+      </div>
+    </div>
+
+    <div id="cob-error" class="alert danger hidden"></div>
+
+    <div class="grid-2 hidden fade-in" id="cob-results">
+      <div class="card">
+        <div class="card-head"><h3>Cobrimentos</h3></div>
+        <div class="card-body">
+          <div class="result-row"><span class="r-label">Cmin – Cobrimento mínimo (Tab. 2-3)</span><span class="r-val"><span id="r-cmin">–</span><span class="r-unit">mm</span></span></div>
+          <div class="result-row"><span class="r-label">Δc – Tolerância de execução</span><span class="r-val"><span id="r-dc">–</span><span class="r-unit">mm</span></span></div>
+          <div class="result-row hl"><span class="r-label">Cnom = Cmin + Δc</span><span class="r-val"><span id="r-cnom">–</span><span class="r-unit">mm</span></span></div>
+          <div class="result-row"><span class="r-label">Cnom ≥ φ barra</span><span class="r-val"><span id="r-cnom-phi">–</span><span class="r-unit">mm</span></span></div>
+          <div class="result-row" id="r-dmax-row"><span class="r-label">Cnom ≥ 1,2·Dmáx (Dmáx=19mm)</span><span class="r-val"><span id="r-cnom-dmax">–</span><span class="r-unit">mm</span></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Cobrimento Nominal Adotado</h3></div>
+        <div class="card-body">
+          <div class="big-val-wrap">
+            <div class="big-val-label">Adotar cobrimento nominal</div>
+            <div class="big-val" id="r-cnom-final">–</div>
+            <div class="big-val-unit">mm</div>
+            <div style="margin-top:8px;font-size:12px;color:var(--muted);text-align:center">c<sub>nom</sub> ≥ φ<sub>barra</sub> → verifique sempre</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabela CAA -->
+    <div class="card">
+      <div class="card-head"><h3>Correspondência CAA × Qualidade do Concreto</h3><span class="badge success">Tabela 2-2</span></div>
+      <div class="card-body overflow-x">
+        <table class="data-table">
+          <thead><tr><th>Parâmetro</th><th style="text-align:center">CAA-I</th><th style="text-align:center">CAA-II</th><th style="text-align:center">CAA-III</th><th style="text-align:center">CAA-IV</th></tr></thead>
+          <tbody>
+            <tr><td>a/c CA</td><td style="text-align:center">≤ 0,65</td><td style="text-align:center">≤ 0,60</td><td style="text-align:center">≤ 0,55</td><td style="text-align:center">≤ 0,45</td></tr>
+            <tr><td>a/c CP</td><td style="text-align:center">≤ 0,60</td><td style="text-align:center">≤ 0,55</td><td style="text-align:center">≤ 0,50</td><td style="text-align:center">≤ 0,45</td></tr>
+            <tr><td>Classe CA</td><td style="text-align:center">≥ C20</td><td style="text-align:center">≥ C25</td><td style="text-align:center">≥ C30</td><td style="text-align:center">≥ C40</td></tr>
+            <tr><td>Classe CP</td><td style="text-align:center">≥ C25</td><td style="text-align:center">≥ C30</td><td style="text-align:center">≥ C35</td><td style="text-align:center">≥ C40</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /body-wrap -->
+
+<footer class="footer">
+  NBR 6118:2023 — Projeto de estruturas de concreto — Procedimento · Uso exclusivo para pré-dimensionamento; confirme com engenheiro habilitado.
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════════ -->
+<script>
+/* ── Tab navigation ── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ── CAA selector ── */
+let selectedCAA = 'II';
+document.querySelectorAll('.caa-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.caa-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    selectedCAA = card.dataset.caa;
+  });
+});
+
+/* ── Update elemento options on tipo change ── */
+function updateElementoOptions() {
+  const tipo = document.getElementById('cob-tipo').value;
+  const sel = document.getElementById('cob-elem');
+  sel.innerHTML = tipo === 'CA'
+    ? '<option value="laje">Laje</option><option value="viga" selected>Viga / Pilar</option><option value="solo">Em contato com solo</option>'
+    : '<option value="laje">Laje</option><option value="viga" selected>Viga / Pilar</option>';
+}
+
+/* ═══ NBR 6118 FUNCTIONS ═══════════════════════════════════════ */
+
+function calcEci(fck, aE) {
+  if (fck >= 20 && fck <= 50) return aE * 5600 * Math.sqrt(fck);
+  if (fck > 50 && fck <= 90) return 21500 * aE * Math.pow(fck / 10 + 1.25, 1/3);
+  return null;
+}
+function calcAlphai(fck) { return Math.min(0.8 + 0.2 * (fck / 80), 1.0); }
+function calcFctm(fck) {
+  if (fck >= 20 && fck <= 50) return 0.3 * Math.pow(fck, 2/3);
+  if (fck > 50 && fck <= 90) return 2.12 * Math.log(1 + 0.11 * fck);
+  return null;
+}
+function calcEpsc2(fck) {
+  return fck <= 50 ? 2.0 : 2 + 0.085 * Math.pow(fck - 50, 0.53);
+}
+function calcEpscu(fck) {
+  return fck <= 50 ? 3.5 : 2.6 + 35 * Math.pow((90 - fck) / 100, 4);
+}
+function calcN(fck) {
+  return fck <= 50 ? 2 : 1.4 + 23.4 * Math.pow((90 - fck) / 100, 4);
+}
+function fmt(v, d=3) { return v.toFixed(d).replace('.', ','); }
+function show(id, val) { document.getElementById(id).textContent = val; }
+
+/* ── MATERIAIS ── */
+function calcMateriais() {
+  const fck = +document.getElementById('mat-fck').value;
+  const aE  = +document.getElementById('mat-alphaE').value;
+  const Eci  = calcEci(fck, aE);
+  const ai   = calcAlphai(fck);
+  const Ecs  = ai * Eci;
+  const fctm = calcFctm(fck);
+  const n    = calcN(fck);
+  const ec2  = calcEpsc2(fck);
+  const ecu  = calcEpscu(fck);
+  show('r-Eci',     fmt(Eci/1000, 2));
+  show('r-ai',      fmt(ai, 3));
+  show('r-Ecs',     fmt(Ecs/1000, 2));
+  show('r-Gc',      fmt(Ecs*0.4/1000, 2));
+  show('r-fctm',    fmt(fctm, 3));
+  show('r-fctkinf', fmt(0.7*fctm, 3));
+  show('r-fctksup', fmt(1.3*fctm, 3));
+  show('r-n',       fmt(n, 3));
+  show('r-ec2',     fmt(ec2, 3));
+  show('r-ecu',     fmt(ecu, 3));
+  const el = document.getElementById('mat-results');
+  el.classList.remove('hidden');
+  el.classList.add('fade-in');
+}
+
+/* ── FLEXÃO SIMPLES ── */
+function calcFlexao() {
+  const b    = +document.getElementById('fl-b').value;
+  const d    = +document.getElementById('fl-d').value;
+  const Md   = +document.getElementById('fl-Md').value;
+  const fck  = +document.getElementById('fl-fck').value;
+  const fyk  = +document.getElementById('fl-fyk').value;
+  const gamac= +document.getElementById('fl-gamac').value;
+  const gamas= 1.15;
+  const fcd  = fck / gamac;
+  const fyd  = fyk / gamas;
+  const Md_N = Md * 1e6;
+  const lambda = fck <= 50 ? 0.8 : 0.8 - (fck - 50) / 250;
+  const alphacc = 0.85;
+  const kMd = Md_N / (b * d * d * fcd);
+  const A = lambda * lambda / 2;
+  const B = -lambda;
+  const C = kMd / alphacc;
+  const delta = B*B - 4*A*C;
+  const errEl = document.getElementById('fl-error');
+  const resEl = document.getElementById('fl-results');
+  if (delta < 0) {
+    errEl.textContent = '⚠ Seção insuficiente para o momento aplicado. Aumente as dimensões.';
+    errEl.classList.remove('hidden');
+    resEl.classList.add('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  const xi   = (-B - Math.sqrt(delta)) / (2*A);
+  const x    = xi * d;
+  const epscu= calcEpscu(fck) / 1000;
+  const epsy = fyd / 205000;
+  const xLim = epscu / (epscu + 10*epsy) * d;
+  const dom  = x <= 0.259*d ? 2 : x <= xLim ? 3 : 4;
+  const Fc   = alphacc * fcd * lambda * x * b;
+  const As   = Fc / fyd;
+  const rho  = (As / (b*d)) * 100;
+  // Update DOM
+  show('r-fcd',    fmt(fcd, 2));
+  show('r-fyd',    fmt(fyd, 2));
+  show('r-lambda', fmt(lambda, 3));
+  show('r-kMd',    fmt(kMd, 4));
+  show('r-xi',     fmt(xi, 4));
+  show('r-x',      fmt(x, 2));
+  show('r-xlim',   fmt(xLim, 2));
+  show('r-Fc',     fmt(Fc/1000, 2));
+  show('r-As-mm',  fmt(As, 2));
+  show('r-As-cm',  fmt(As/100, 3));
+  show('r-rho',    fmt(rho, 3));
+  // Domínio color
+  const colors = { 2: '#3fb950', 3: '#f0a500', 4: '#f85149' };
+  const labels = { 2: '2 – Subarmada ✓', 3: '3 – Transição ✓', 4: '4 – Superarmada ✗' };
+  const dColor = colors[dom];
+  const domTxt = document.getElementById('r-dom-txt');
+  domTxt.textContent = labels[dom];
+  domTxt.style.color = dColor;
+  document.getElementById('r-dom-box').style.borderColor = dColor + '44';
+  document.getElementById('r-dom-box').style.border = '1px solid ' + dColor + '44';
+  const badge = document.getElementById('r-dom-badge');
+  badge.textContent = 'Domínio ' + dom;
+  badge.style.background = dColor + '22';
+  badge.style.color = dColor;
+  badge.style.borderColor = dColor + '44';
+  document.getElementById('r-dom-warn').classList.toggle('hidden', dom !== 4);
+  // ρ min warn
+  const rhoRow = document.getElementById('r-rho-min-row');
+  rhoRow.classList.toggle('warn', rho < 0.15);
+  resEl.classList.remove('hidden');
+  resEl.classList.add('fade-in');
+  // Bitolas
+  const bitolas = [
+    { phi: 8.0,  area_cm2: 0.500 },
+    { phi: 10.0, area_cm2: 0.800 },
+    { phi: 12.5, area_cm2: 1.250 },
+    { phi: 16.0, area_cm2: 2.000 },
+    { phi: 20.0, area_cm2: 3.150 },
+    { phi: 25.0, area_cm2: 4.909 },
+  ];
+  const As_cm2 = As / 100;
+  document.getElementById('fl-As-needed').textContent = fmt(As, 2) + ' mm² = ' + fmt(As_cm2, 3) + ' cm²';
+  const grid = document.getElementById('fl-bitolas-grid');
+  grid.innerHTML = '';
+  bitolas.forEach(bar => {
+    const n = Math.ceil(As_cm2 / bar.area_cm2);
+    const total = n * bar.area_cm2;
+    const ok = total >= As_cm2;
+    const chip = document.createElement('div');
+    chip.className = 'bitola-chip' + (ok ? ' ok' : '');
+    chip.innerHTML = `<div class="bc-phi">Ø${bar.phi}mm</div><div class="bc-n">${n}Ø${bar.phi}</div><div class="bc-area">${total.toFixed(3).replace('.',',')} cm²</div>`;
+    grid.appendChild(chip);
+  });
+  document.getElementById('fl-bitolas-hint').classList.add('hidden');
+  const bc = document.getElementById('fl-bitolas-content');
+  bc.classList.remove('hidden');
+  bc.classList.add('fade-in');
+}
+
+/* ── CISALHAMENTO ── */
+function calcCisalhamento() {
+  const bw   = +document.getElementById('ci-bw').value;
+  const d    = +document.getElementById('ci-d').value;
+  const Vsd  = +document.getElementById('ci-Vsd').value;
+  const fck  = +document.getElementById('ci-fck').value;
+  const fyk  = +document.getElementById('ci-fyk').value;
+  const tDeg = +document.getElementById('ci-theta').value;
+  const gamac= 1.4, gamas = 1.15;
+  const fcd  = fck / gamac;
+  const fctm = calcFctm(fck);
+  const fctd = fctm / gamac;
+  const fyd  = fyk / gamas;
+  const Vsd_N= Vsd * 1000;
+  const theta= tDeg * Math.PI / 180;
+  const cotT = Math.cos(theta) / Math.sin(theta);
+  const Vrd2_N = 0.27 * (1 - fck/250) * fcd * bw * d;
+  const Vc_N   = 0.6 * fctd * bw * d;
+  const Vrd2   = Vrd2_N / 1000;
+  const Vc     = Vc_N   / 1000;
+  const needShear = Vsd_N > Vc_N;
+  const Asw_s  = Vsd_N / (fyd * d * (cotT + cotT));
+  const Asw_cm = Asw_s * 10;
+  const smax   = Math.min(0.6 * d, 300);
+  const sSug   = Math.min(Math.floor(100 / Asw_cm) * 10, smax);
+  show('r-ci-fcd',  fmt(fcd, 2));
+  show('r-ci-fctm', fmt(fctm, 3));
+  show('r-ci-fctd', fmt(fctd, 3));
+  show('r-ci-Vrd2', fmt(Vrd2, 2));
+  show('r-ci-Vc',   fmt(Vc, 2));
+  const Vrd2Row = document.getElementById('r-ci-Vrd2-row');
+  Vrd2Row.classList.toggle('warn', Vsd > Vrd2);
+  document.getElementById('ci-bielas-warn').classList.toggle('hidden', Vsd <= Vrd2);
+  const needEl = document.getElementById('r-ci-need');
+  needEl.textContent = needShear ? 'SIM' : 'NÃO';
+  needEl.style.color = needShear ? 'var(--danger)' : 'var(--success)';
+  document.getElementById('r-ci-need-row').classList.toggle('warn', needShear);
+  const aswGrp = document.getElementById('ci-asw-group');
+  if (needShear) {
+    aswGrp.classList.remove('hidden');
+    show('r-ci-Asw',  fmt(Asw_cm, 3));
+    show('r-ci-smax', Math.round(smax).toString());
+    show('r-ci-sug',  's = ' + Math.round(sSug) + ' mm');
+  } else {
+    aswGrp.classList.add('hidden');
+  }
+  const resEl = document.getElementById('ci-results');
+  resEl.classList.remove('hidden');
+  resEl.classList.add('fade-in');
+}
+
+/* ── COBRIMENTO ── */
+// cmin table [tipo][elem][caa]
+const CMIN = {
+  CA: {
+    laje:  { I:20, II:25, III:35, IV:45 },
+    viga:  { I:25, II:30, III:40, IV:50 },
+    solo:  { I:30, II:40, III:50, IV:null },
+  },
+  CP: {
+    laje:  { I:25, II:30, III:40, IV:50 },
+    viga:  { I:30, II:35, III:45, IV:55 },
+  }
+};
+
+function calcCobrimento() {
+  const tipo  = document.getElementById('cob-tipo').value;
+  const elem  = document.getElementById('cob-elem').value;
+  const deltaC= +document.getElementById('cob-deltaC').value;
+  const phi   = +document.getElementById('cob-phi').value;
+  const dmax  = 19;
+  const errEl = document.getElementById('cob-error');
+  const resEl = document.getElementById('cob-results');
+  const cmin = CMIN[tipo]?.[elem]?.[selectedCAA];
+  if (!cmin) {
+    errEl.textContent = '⚠ Combinação não disponível na norma.';
+    errEl.classList.remove('hidden');
+    resEl.classList.add('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  const cnom      = cmin + deltaC;
+  const cnomPhi   = Math.max(cnom, phi);
+  const cnomDmax  = Math.max(cnom, 1.2 * dmax);
+  const cnomFinal = Math.max(cnomPhi, cnom);
+  show('r-cmin',      cmin.toString());
+  show('r-dc',        deltaC.toString());
+  show('r-cnom',      cnom.toString());
+  show('r-cnom-phi',  Math.round(cnomPhi).toString());
+  show('r-cnom-dmax', Math.round(cnomDmax).toString());
+  show('r-cnom-final',Math.round(cnomFinal).toString());
+  const dmaxRow = document.getElementById('r-dmax-row');
+  dmaxRow.classList.toggle('warn', cnomDmax > cnom);
+  resEl.classList.remove('hidden');
+  resEl.classList.add('fade-in');
+}
+</script>
+</body>
+</html>
